@@ -106,7 +106,10 @@ async def lifespan(_app: FastAPI):
     global testnet_thread
     global live_ema_thread
     live_ema_enabled = os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in {"1", "true", "yes"}
-    enabled = (os.getenv("RUN_PAPER_WORKER", "false").strip().lower() in {"1", "true", "yes"}) and not live_ema_enabled
+    enabled = (
+        os.getenv("RUN_PAPER_WORKER", "true" if settings.mode == "paper" else "false").strip().lower()
+        in {"1", "true", "yes"}
+    ) and settings.mode == "paper" and not live_ema_enabled
     testnet_enabled = (os.getenv("RUN_BINANCE_TESTNET_WORKER", "false").strip().lower() in {"1", "true", "yes"}) and not live_ema_enabled
     if live_ema_enabled:
         live_ema_stop.clear()
@@ -161,7 +164,9 @@ def health() -> dict[str, str]:
         "1", "true", "yes"
     }
     worker_enabled = (
-        os.getenv("RUN_PAPER_WORKER", "false").strip().lower() in {"1", "true", "yes"}
+        os.getenv("RUN_PAPER_WORKER", "true" if settings.mode == "paper" else "false").strip().lower()
+        in {"1", "true", "yes"}
+        and settings.mode == "paper"
         and not live_worker_enabled
     )
     testnet_worker_enabled = (
@@ -178,8 +183,11 @@ def health() -> dict[str, str]:
             "continuous_paper_worker" if worker_enabled else "manual_cycle_only"
         ),
         "paper_worker": "enabled" if worker_enabled else "disabled",
+        "paper_worker_running": bool(worker_thread and worker_thread.is_alive()),
         "testnet_worker": "enabled" if testnet_worker_enabled else "disabled",
+        "testnet_worker_running": bool(testnet_thread and testnet_thread.is_alive()),
         "live_ema_worker": "enabled" if live_worker_enabled else "disabled",
+        "live_ema_worker_running": bool(live_ema_thread and live_ema_thread.is_alive()),
         "hosting": os.getenv("HOSTING_PROVIDER", "self_hosted"),
     }
 
@@ -189,7 +197,13 @@ def dashboard() -> FileResponse:
     page = dashboard_dir / "index.html"
     if not page.exists():
         raise HTTPException(status_code=404, detail="Dashboard assets are not installed.")
-    return FileResponse(page)
+    return FileResponse(
+        page,
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+        },
+    )
 
 
 def status_payload() -> dict[str, Any]:
