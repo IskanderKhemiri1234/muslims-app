@@ -44,7 +44,7 @@ class Settings:
     )
     timeframe: str = os.getenv("TIMEFRAME", "15m")
     candle_limit: int = _int("CANDLE_LIMIT", 180)
-    poll_seconds: int = _int("POLL_SECONDS", 30)
+    poll_seconds: int = _int("POLL_SECONDS", 60)
     virtual_capital_usdt: float = _float("VIRTUAL_CAPITAL_USDT", 70.0)
     risk_per_trade_usdt: float = _float("RISK_PER_TRADE_USDT", 0.35)
     max_daily_loss_usdt: float = _float("MAX_DAILY_LOSS_USDT", 1.40)
