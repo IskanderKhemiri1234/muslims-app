@@ -77,10 +77,21 @@ class LiveEmaStrategyService:
             last = db.execute(
                 "SELECT value FROM strategy_state WHERE key='last_cycle'"
             ).fetchone()["value"]
+        allowed = {
+            item.strip().upper()
+            for item in os.getenv(
+                "BINANCE_ALLOWED_SYMBOLS",
+                "BTC/USDT,ETH/USDT,BNB/USDT,SOL/USDT,XRP/USDT,ADA/USDT",
+            ).split(",") if item.strip()
+        }
         configured = (
             _enabled("ENABLE_LIVE_TRADING")
             and not _enabled("BINANCE_TESTNET", "true")
             and _enabled("LIVE_AUTO_STRATEGY_ENABLED")
+            and _enabled("LIVE_MANUAL_ORDERS_ENABLED")
+            and bool(os.getenv("BINANCE_API_KEY", "").strip())
+            and bool(os.getenv("BINANCE_API_SECRET", "").strip())
+            and set(self.settings.watchlist).issubset(allowed)
         )
         return {
             "strategy": "EMA20/EMA50",
