@@ -23,11 +23,41 @@ table{width:100%;border-collapse:collapse;min-width:480px}td,th{text-align:left;
 @keyframes pulse{50%{opacity:.3;transform:scale(.8)}}.spinner{display:inline-block;width:13px;height:13px;border:2px solid #173d2e;border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes spin{to{transform:rotate(360deg)}}
 .tag{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:5px 9px;color:var(--good)}.foot{padding:18px 2px;color:var(--muted);font-size:12px}
 @media(max-width:560px){.panel{padding:14px}.auth{width:100%}.auth-line button{flex:none}}
+
+/* ISKANDER BLACK & KISWAH GOLD VISUAL SYSTEM */
+:root{color-scheme:dark;--bg:#050505;--panel:#0d0c09;--line:#806226;--gold:#d8b65f;--muted:#b8ad96;--good:#80c99b;--bad:#e47d70}
+html{background:#050505;scroll-behavior:smooth}
+body{position:relative;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#30230c 0%,#11100d 34%,#050505 76%);color:#f6f0e2}
+body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.13;background-image:repeating-linear-gradient(45deg,transparent 0 17px,#b28a3d 17px 18px,transparent 18px 35px),repeating-linear-gradient(-45deg,transparent 0 17px,#b28a3d 17px 18px,transparent 18px 35px);mask-image:radial-gradient(ellipse at center,black,transparent 88%)}
+main{position:relative;z-index:1;max-width:1240px;padding:clamp(14px,3vw,30px)}
+.top{position:relative;padding:18px 0 20px;border-top:1px solid #b18b42;border-bottom:3px double #8a692d}
+.top:after{content:"✧  ◈  ✧  ◈  ✧  ◈  ✧";position:absolute;left:0;right:0;bottom:-11px;text-align:center;color:#c6a04c;font-size:11px;letter-spacing:8px;background:#090806;width:max-content;max-width:100%;margin:auto;padding:0 12px}
+h1{font-family:Georgia,'Times New Roman',serif;letter-spacing:.055em;text-transform:uppercase;color:#e1c274;text-shadow:0 2px 18px #b78c352e}
+h1:before{content:"✧ ";font-size:.7em;color:#b58b39}
+.top .muted{letter-spacing:.045em;color:#c2b798}
+.panel{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(20,18,13,.98),rgba(7,7,6,.98));border:1px solid #765a25;border-radius:9px;padding:18px;margin-top:16px;box-shadow:0 14px 38px #0009,inset 0 0 0 1px #d0a64b12}
+.panel:before{content:"";position:absolute;left:12px;right:12px;top:0;height:3px;background:repeating-linear-gradient(90deg,#9b7735 0 8px,transparent 8px 13px,#d5b35d 13px 15px,transparent 15px 21px);opacity:.8}
+.panel-head{padding-top:3px}
+h2{font-family:Georgia,'Times New Roman',serif;color:#e0c174;letter-spacing:.025em}
+.metric{color:#e4c574;text-shadow:0 0 16px #c49b3a25}
+input,select{background:#080806!important;color:#f6f0e2!important;border:1px solid #6c5427!important;border-radius:7px!important;outline:none}
+input:focus,select:focus{border-color:#e0bd67!important;box-shadow:0 0 0 2px #c49a3b28}
+button{background:linear-gradient(135deg,#f0d58d,#b78b35)!important;color:#171108!important;border:1px solid #f0d58d!important;border-radius:7px!important;font-weight:800;letter-spacing:.02em}
+button.secondary{background:linear-gradient(135deg,#17140d,#090806)!important;color:#e0c174!important;border:1px solid #8a6a30!important}
+button[style*="--bad"]{background:linear-gradient(135deg,#4a1713,#210a08)!important;color:#ffe2d8!important;border-color:#a34d40!important}
+.tag{border-color:#967438;color:#e1c474;background:#171208;letter-spacing:.07em}
+.statusbar{background:#090806;border:1px solid #7b602c;border-radius:7px;color:#e9dfc8}
+.statusbar .dot.good{background:#80c99b}.statusbar .dot.bad{background:#e47d70}
+th{color:#e0c174;border-bottom:1px solid #806226}td{border-bottom:1px solid #40331c;color:#e9e0cf}
+.remember{color:#c4b99e}.remember input{accent-color:#d8b65f}
+.foot{border-top:1px solid #49391e;color:#a99d82}
+#serverBadge{display:inline-block;margin-top:9px}
+@media(max-width:560px){.panel{padding:14px}.top{padding-top:12px}h1{font-size:clamp(22px,7vw,32px)}.panel-head{align-items:flex-start}table{min-width:560px}}
 </style>
 </head>
 <body><main>
 <header class="top">
- <div><h1>Iskander AI Trade</h1><div class="muted">Multi-market research · Spot · Paper, Testnet and Manual Live</div><div class="tag" style="display:inline-block;margin-top:8px">MANUAL LIVE · DISARMED BY DEFAULT</div></div>
+ <div class="brand-block"><h1>Iskander AI Trade</h1><div class="muted">Spot Trading Intelligence · Six USDT Markets</div><div class="tag" id="serverBadge">CHECKING SERVER STATUS…</div><div class="tag" style="display:inline-block;margin-top:8px">MANUAL LIVE · DISARMED BY DEFAULT</div></div>
  <div class="auth">
   <div class="auth-line"><input id="token" type="password" autocomplete="current-password" placeholder="Dashboard access token" aria-label="Dashboard access token"><button id="connectBtn" onclick="connect()">Connect</button></div>
   <label class="remember"><input id="rememberToken" type="checkbox"> Remember token on this device</label>
@@ -69,7 +99,7 @@ table{width:100%;border-collapse:collapse;min-width:480px}td,th{text-align:left;
 </section>
 <section class="panel" id="livePanel">
  <div class="panel-head"><h2>Binance Spot · Manual Live</h2><span class="tag" id="liveModeTag">LIVE DISARMED</span></div>
- <p class="muted small">Manual orders only. No strategy worker or automatic trading. Real funds are used only when server-side Live gates are enabled and you explicitly arm the panel. Spot only; no margin, futures, transfers or withdrawals.</p>
+ <p class="muted small">Manual order controls. The automatic EMA strategy has its own status and controls below. Real funds are used only when server-side Live gates are enabled and you explicitly arm the panel. Spot only; no margin, futures, transfers or withdrawals.</p>
  <div class="grid">
   <input id="liveSymbol" value="BTC/USDT" aria-label="Live symbol" placeholder="BTC/USDT">
   <select id="liveSide" aria-label="Order side"><option value="buy">BUY</option><option value="sell">SELL</option></select>
@@ -91,6 +121,26 @@ table{width:100%;border-collapse:collapse;min-width:480px}td,th{text-align:left;
  <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Pair</th><th>Side</th><th>Fill amount</th><th>Price</th><th>Fee</th><th>Fee asset</th><th>Realized P/L (USDT)</th></tr></thead><tbody id="liveFills"><tr><td colspan="7">No Live fills loaded.</td></tr></tbody></table></div>
  <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Asset</th><th>Free</th><th>Used</th><th>Total</th><th>Last sync</th></tr></thead><tbody id="liveBalances"><tr><td colspan="5">Balances not synchronized yet.</td></tr></tbody></table></div>
 </section>
+<section class="panel" id="liveEmaPanel">
+ <div class="panel-head"><h2>Iskander Auto Trader · EMA 20/50</h2><span class="tag" id="liveEmaTag">AUTO STRATEGY DISABLED</span></div>
+ <p class="muted small">Automatic Binance Spot strategy on closed 15-minute candles. Six configured USDT markets. Entry risk budget 0.35 USDT; stop 2%; target 4%; daily loss cap 1.40 USDT; maximum three open positions and 20 USDT entry notional per position. Stop/target monitoring depends on this server staying online.</p>
+ <div class="grid">
+  <div><div class="muted small">Strategy configuration</div><div class="metric" id="liveEmaMode">—</div></div>
+  <div><div class="muted small">Background worker</div><div class="metric" id="liveEmaWorker">—</div></div>
+  <div><div class="muted small">Processed signals</div><div class="metric" id="liveEmaSignals">—</div></div>
+  <div><div class="muted small">Last cycle</div><div class="metric" id="liveEmaLast" style="font-size:14px">—</div></div>
+ </div>
+ <p class="muted small" id="liveEmaState">Connect to inspect automatic strategy readiness.</p>
+ <div class="button-row">
+  <button class="secondary" onclick="refreshLiveEma()">Refresh strategy</button>
+  <button onclick="armLiveEma()">Arm automatic EMA</button>
+  <button class="secondary" onclick="disarmLiveEma()">Disarm automatic EMA</button>
+  <button style="background:var(--bad)" onclick="stopLiveEma()">Emergency stop</button>
+  <button class="secondary" onclick="releaseLiveEmaStop()">Release stop latch</button>
+  <button onclick="runLiveEmaCycle()">Run one EMA cycle</button>
+ </div>
+ <p class="muted small">The worker starts only when the server environment enables RUN_BINANCE_LIVE_EMA_WORKER and all Binance Live flags are valid. Arming is a separate authenticated action. Emergency stop remains active by default.</p>
+</section>
 <section class="panel">
  <div class="panel-head"><h2>Market watch</h2><button class="secondary" id="marketRefreshBtn" onclick="refreshMarkets()">↻ Update prices</button></div>
  <div class="scroll"><table><thead><tr><th>Market</th><th>Last price (USDT)</th></tr></thead><tbody id="markets"><tr><td colspan="2">Connect to load markets.</td></tr></tbody></table></div>
@@ -101,7 +151,7 @@ table{width:100%;border-collapse:collapse;min-width:480px}td,th{text-align:left;
  <div class="scroll"><table><thead><tr><th>Market</th><th>Samples</th><th>Accuracy</th><th>Baseline</th><th>Assessment</th></tr></thead><tbody id="ml-results"><tr><td colspan="5">No evaluation run yet.</td></tr></tbody></table></div>
 </section>
 <section class="panel"><h2>Recent paper trades</h2><div class="scroll"><table><thead><tr><th>Market</th><th>Side</th><th>Price</th><th>Reason</th></tr></thead><tbody id="trades"><tr><td colspan="4">Connect to load trade history.</td></tr></tbody></table></div></section>
-<footer class="foot">Paper and Testnet are separate from Manual Live. Real Spot orders require server-side enablement, explicit arming and a per-order confirmation. On free hosting, the service may sleep during inactivity; local JSON state may be lost after some restarts or redeployments.</footer>
+<footer class="foot">Paper, Testnet, manual Live and automatic EMA Live are separate execution paths. Real Spot orders require server-side enablement, explicit arming and durable reconciliation. On free hosting, the service may sleep during inactivity; local JSON state may be lost after some restarts or redeployments.</footer>
 </main>
 <script>
 const TOKEN_KEY="iskander_ai_trade_dashboard_token_v1";
@@ -117,12 +167,10 @@ function loadSavedToken(){try{const saved=localStorage.getItem(TOKEN_KEY);if(sav
 function renderPortfolio(s){el("capital").textContent=Number(s.virtual_capital_usdt).toFixed(2)+" USDT";el("daily").textContent=Number(s.daily_pnl_usdt).toFixed(4)+" USDT";el("total").textContent=Number(s.total_realized_pnl_usdt).toFixed(4)+" USDT";el("positions").textContent=Object.keys(s.positions||{}).length;el("state-note").textContent="State storage: "+(s.state_persistence||"status available")+". Back up before redeploying.";
 el("trades").innerHTML=(s.trade_history||[]).slice().reverse().map(x=>"<tr><td>"+escapeHtml(x.symbol)+"</td><td>"+escapeHtml(x.side)+"</td><td>"+Number(x.price).toFixed(5)+"</td><td>"+escapeHtml(x.reason||"—")+"</td></tr>").join("")||"<tr><td colspan='4'>No trades yet</td></tr>";}
 function renderMarkets(m){el("markets").innerHTML=(m.markets||[]).map(x=>"<tr><td>"+escapeHtml(x.symbol)+"</td><td>"+escapeHtml(x.price??x.error??"—")+"</td></tr>").join("")||"<tr><td colspan='2'>No market data returned.</td></tr>";}
-async function connect(){token=el("token").value.trim();if(!token){setStatus("Enter the dashboard access token first.","bad");return}setBusy("connect",true);setStatus("Checking token and loading dashboard data…","busy");try{const [s,m]=await Promise.all([request("/api/v1/status"),request("/api/v1/markets")]);renderPortfolio(s);renderMarkets(m);await refreshTestnet();await refreshLive();saveTokenChoice();el("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();setStatus("Connected. Portfolio and market data are up to date.","good");}catch(e){setStatus("Connection failed: "+e.message,"bad");}finally{setBusy("connect",false)}}
+async function connect(){token=el("token").value.trim();if(!token){setStatus("Enter the dashboard access token first.","bad");return}setBusy("connect",true);setStatus("Checking token and loading dashboard data…","busy");try{const [s,m]=await Promise.all([request("/api/v1/status"),request("/api/v1/markets")]);renderPortfolio(s);renderMarkets(m);await refreshTestnet();await refreshLive();await refreshLiveEma();saveTokenChoice();el("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();setStatus("Connected. Portfolio and market data are up to date.","good");}catch(e){setStatus("Connection failed: "+e.message,"bad");}finally{setBusy("connect",false)}}
 async function refreshDashboard(){if(!token){setStatus("Connect first to refresh portfolio data.","bad");return}el("refreshBtn").disabled=true;setStatus("Refreshing portfolio…","busy");try{const s=await request("/api/v1/status");renderPortfolio(s);await refreshTestnet();el("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();setStatus("Portfolio refreshed.","good");}catch(e){setStatus("Refresh failed: "+e.message,"bad");}finally{el("refreshBtn").disabled=false}}
 async function refreshMarkets(){if(!token){setStatus("Connect first to update prices.","bad");return}el("marketRefreshBtn").disabled=true;setStatus("Updating market prices…","busy");try{renderMarkets(await request("/api/v1/markets"));el("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();setStatus("Market prices updated.","good");}catch(e){setStatus("Price update failed: "+e.message,"bad");}finally{el("marketRefreshBtn").disabled=false}}
 async function runCycle(){if(!token){setStatus("Connect before running a paper cycle.","bad");return}setBusy("cycle",true);setStatus("Paper cycle running: requesting market candles and checking configured markets…","busy");try{const result=await request("/api/v1/paper/cycle",{method:"POST"});if(result.portfolio)renderPortfolio(result.portfolio);await refreshMarkets();el("lastUpdated").textContent="Completed "+new Date().toLocaleTimeString();setStatus("Paper cycle completed successfully. No live orders were sent.","good");}catch(e){setStatus("Paper cycle failed: "+e.message,"bad");}finally{setBusy("cycle",false)}}
-async 
-
 async function refreshLive(){
  const s=await request("/api/v1/live/orders");
  const tag=el("liveModeTag");
@@ -133,10 +181,26 @@ async function refreshLive(){
  el("liveFills").innerHTML=(s.fills||[]).map(f=>"<tr><td>"+escapeHtml(f.symbol)+"</td><td>"+escapeHtml(f.side)+"</td><td>"+escapeHtml(f.amount)+"</td><td>"+escapeHtml(f.price)+"</td><td>"+escapeHtml(f.fee_cost)+"</td><td>"+escapeHtml(f.fee_currency||"—")+"</td><td>"+escapeHtml(f.realized_pnl_quote)+"</td></tr>").join("")||"<tr><td colspan='7'>No Live fills recorded.</td></tr>";
  el("liveBalances").innerHTML=(s.balances||[]).map(b=>"<tr><td>"+escapeHtml(b.asset)+"</td><td>"+escapeHtml(b.free)+"</td><td>"+escapeHtml(b.used)+"</td><td>"+escapeHtml(b.total)+"</td><td>"+escapeHtml(b.observed_at)+"</td></tr>").join("")||"<tr><td colspan='5'>Balances not synchronized yet.</td></tr>";
 }
-async function armLive(){try{await request("/api/v1/live/arm",{method:"POST"});await refreshLive();setStatus("Manual Live armed. No order has been sent yet.","good")}catch(e){setStatus("Live arm refused: "+e.message,"bad")}}
-async function disarmLive(){try{await request("/api/v1/live/disarm",{method:"POST"});await refreshLive();setStatus("Manual Live disarmed.","good")}catch(e){setStatus("Disarm failed: "+e.message,"bad")}}
-async function stopLive(){if(!confirm("EMERGENCY STOP: disarm manual Live and block new real-money orders?"))return;try{await request("/api/v1/live/emergency-stop",{method:"POST"});await refreshLive();setStatus("Live emergency stop is active.","good")}catch(e){setStatus("Emergency stop failed: "+e.message,"bad")}}
-async function releaseLiveStop(){if(!confirm("Release the persistent Live emergency stop? Manual trading remains disarmed until separately armed."))return;try{await request("/api/v1/live/emergency-stop/release",{method:"POST"});await refreshLive();setStatus("Live stop released; trading remains disarmed.","good")}catch(e){setStatus("Could not release Live stop: "+e.message,"bad")}}
+async function refreshLiveEma(){
+ const s=await request("/api/v1/live/ema/status");
+ const tag=el("liveEmaTag");
+ tag.textContent=s.emergency_stop?"AUTO STOPPED":!s.strategy_enabled?"AUTO NOT CONFIGURED":!s.worker_enabled?"AUTO WORKER OFF":s.orders_armed?"AUTO EMA ARMED":"AUTO DISARMED";
+ tag.style.color=s.emergency_stop?"var(--bad)":s.strategy_enabled&&s.worker_enabled&&s.orders_armed?"var(--good)":"var(--gold)";
+ el("liveEmaMode").textContent=s.strategy_enabled?"LIVE · "+s.timeframe:"DISABLED";
+ el("liveEmaWorker").textContent=s.worker_enabled?"RUNNING":"OFF";
+ el("liveEmaSignals").textContent=String(s.processed_signals??0);
+ el("liveEmaLast").textContent=escapeHtml(s.last_cycle||"never");
+ el("liveEmaState").textContent="Markets: "+(s.watchlist||[]).join(", ")+" · Strategy enabled: "+s.strategy_enabled+" · Orders armed: "+s.orders_armed+" · Emergency stop: "+s.emergency_stop+". The background worker flag is configured on the server, not from this browser.";
+}
+async function armLiveEma(){if(!confirm("Arm the automatic EMA strategy for real Binance Spot orders using the server risk limits?"))return;try{await request("/api/v1/live/arm",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Automatic EMA strategy armed. The worker will trade only if its server flag is enabled.","good")}catch(e){setStatus("Automatic EMA arm refused: "+e.message,"bad")}}
+async function disarmLiveEma(){try{await request("/api/v1/live/disarm",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Automatic EMA strategy disarmed.","good")}catch(e){setStatus("Automatic EMA disarm failed: "+e.message,"bad")}}
+async function stopLiveEma(){if(!confirm("Activate the durable Binance Live emergency stop and attempt to cancel outstanding orders?"))return;try{await request("/api/v1/live/emergency-stop",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Binance Live emergency stop is active.","good")}catch(e){setStatus("Emergency stop failed: "+e.message,"bad")}}
+async function releaseLiveEmaStop(){if(!confirm("Release the durable Live emergency stop? Strategy remains disarmed until separately armed."))return;try{await request("/api/v1/live/emergency-stop/release",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Live stop released. Automatic EMA remains disarmed.","good")}catch(e){setStatus("Stop release failed: "+e.message,"bad")}}
+async function runLiveEmaCycle(){if(!confirm("Run one automatic EMA cycle? If armed and configured, this can submit real Binance Spot orders."))return;try{const result=await request("/api/v1/live/ema/cycle",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("EMA cycle: "+(result.status||"completed")+". Inspect order journal and fills.","good")}catch(e){setStatus("EMA cycle blocked or failed: "+e.message,"bad")}}
+async function armLive(){try{await request("/api/v1/live/arm",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Manual Live armed. No order has been sent yet.","good")}catch(e){setStatus("Live arm refused: "+e.message,"bad")}}
+async function disarmLive(){try{await request("/api/v1/live/disarm",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Manual Live disarmed.","good")}catch(e){setStatus("Disarm failed: "+e.message,"bad")}}
+async function stopLive(){if(!confirm("EMERGENCY STOP: disarm manual Live and block new real-money orders?"))return;try{await request("/api/v1/live/emergency-stop",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Live emergency stop is active.","good")}catch(e){setStatus("Emergency stop failed: "+e.message,"bad")}}
+async function releaseLiveStop(){if(!confirm("Release the persistent Live emergency stop? Manual trading remains disarmed until separately armed."))return;try{await request("/api/v1/live/emergency-stop/release",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Live stop released; trading remains disarmed.","good")}catch(e){setStatus("Could not release Live stop: "+e.message,"bad")}}
 async function cancelLive(id){if(!confirm("Cancel order "+id+"? Any partial fills will be reconciled."))return;try{await request("/api/v1/live/orders/"+encodeURIComponent(id)+"/cancel",{method:"POST"});await refreshLive();setStatus("Cancellation sent; inspect partial fills and final status.","good")}catch(e){setStatus("Cancel outcome uncertain. Reconcile before retrying: "+e.message,"bad")}}
 async function reconcileLive(){try{await request("/api/v1/live/reconcile",{method:"POST"});await refreshLive();setStatus("Live orders reconciled against Binance.","good")}catch(e){setStatus("Reconciliation incomplete. Do not retry uncertain orders: "+e.message,"bad")}}
 async function sendLiveOrder(){
@@ -151,7 +215,7 @@ async function sendLiveOrder(){
  try{await request("/api/v1/live/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});pendingLiveRequestId="";await refreshLive();setStatus("Order request recorded. Verify exchange order status and fills in the Live journal.","good")}
  catch(e){setStatus("Order response uncertain or rejected: "+e.message+". Keep the request id and reconcile before retrying.","bad")}
 }
-\nasync function refreshTestnet(){const s=await request("/api/v1/testnet/trades");renderTestnet(s)}
+async function refreshTestnet(){const s=await request("/api/v1/testnet/trades");renderTestnet(s)}
 function renderTestnet(s){
  const trades=s.trades||[],orders=s.orders||[],positions=s.positions||[];
  el("testnetTrades").innerHTML=trades.map(t=>"<tr><td>"+escapeHtml(t.symbol)+"</td><td>"+escapeHtml(t.quantity)+"</td><td>"+escapeHtml(t.entry_price)+"</td><td>"+escapeHtml(t.stop_loss_price)+"</td><td>"+escapeHtml(t.take_profit_price)+"</td><td>"+escapeHtml(t.status)+(t.enabled?" · armed":"")+"</td><td><button class='secondary' onclick=\"tradeControl('"+escapeHtml(t.trade_id)+"','"+(t.enabled?"pause":"enable")+"')\">"+(t.enabled?"Pause":"Arm")+"</button></td></tr>").join("")||"<tr><td colspan='7'>No configured Testnet trades.</td></tr>";
@@ -166,8 +230,14 @@ async function tradeControl(id,action){try{await request("/api/v1/testnet/trades
 async function emergencyStop(){try{await request("/api/v1/testnet/emergency-stop",{method:"POST"});await refreshTestnet();setStatus("Emergency stop is active. No new Testnet orders will be submitted.","good")}catch(e){setStatus("Emergency stop request failed: "+e.message,"bad")}}
 async function releaseEmergencyStop(){try{await request("/api/v1/testnet/emergency-stop/release",{method:"POST"});await refreshTestnet();setStatus("Stop latch released. Trades remain paused until individually armed.","good")}catch(e){setStatus("Could not release stop latch: "+e.message,"bad")}}
 async function runTestnetCycle(){try{const s=await request("/api/v1/testnet/cycle",{method:"POST"});renderTestnet(s);setStatus("Testnet monitor cycle: "+escapeHtml(s.status||"completed"),"good")}catch(e){setStatus("Testnet cycle failed: "+e.message,"bad")}}
-function evaluateModel(){if(!token){setStatus("Connect before starting ML evaluation.","bad");return}setBusy("ml",true);el("ml-results").innerHTML="<tr><td colspan='5'>Evaluation is running. You can refresh portfolio and market prices meanwhile.</td></tr>";setStatus("ML evaluation running market by market. This can take a little time on the free host…","busy");try{const result=await request("/api/v1/ml/evaluate");el("ml-results").innerHTML=(result.reports||[]).map(x=>"<tr><td>"+escapeHtml(x.symbol)+"</td><td>"+escapeHtml(x.samples??"—")+"</td><td>"+(x.accuracy===undefined?"—":(x.accuracy*100).toFixed(1)+"%")+"</td><td>"+(x.baseline_accuracy===undefined?"—":(x.baseline_accuracy*100).toFixed(1)+"%")+"</td><td>"+escapeHtml(x.assessment??x.error??"—")+"</td></tr>").join("")||"<tr><td colspan='5'>No reports returned.</td></tr>";setStatus("ML evaluation finished. Review each market against its baseline; this is not a trade signal.","good");}catch(e){el("ml-results").innerHTML="<tr><td colspan='5'>"+escapeHtml(e.message)+"</td></tr>";setStatus("ML evaluation failed: "+e.message,"bad");}finally{setBusy("ml",false)}}
+async function evaluateModel(){if(!token){setStatus("Connect before starting ML evaluation.","bad");return}setBusy("ml",true);el("ml-results").innerHTML="<tr><td colspan='5'>Evaluation is running. You can refresh portfolio and market prices meanwhile.</td></tr>";setStatus("ML evaluation running market by market. This can take a little time on the free host…","busy");try{const result=await request("/api/v1/ml/evaluate");el("ml-results").innerHTML=(result.reports||[]).map(x=>"<tr><td>"+escapeHtml(x.symbol)+"</td><td>"+escapeHtml(x.samples??"—")+"</td><td>"+(x.accuracy===undefined?"—":(x.accuracy*100).toFixed(1)+"%")+"</td><td>"+(x.baseline_accuracy===undefined?"—":(x.baseline_accuracy*100).toFixed(1)+"%")+"</td><td>"+escapeHtml(x.assessment??x.error??"—")+"</td></tr>").join("")||"<tr><td colspan='5'>No reports returned.</td></tr>";setStatus("ML evaluation finished. Review each market against its baseline; this is not a trade signal.","good");}catch(e){el("ml-results").innerHTML="<tr><td colspan='5'>"+escapeHtml(e.message)+"</td></tr>";setStatus("ML evaluation failed: "+e.message,"bad");}finally{setBusy("ml",false)}}
 el("rememberToken").addEventListener("change",()=>{if(!el("rememberToken").checked){try{localStorage.removeItem(TOKEN_KEY)}catch{}setStatus("Saved token removed from this browser.","idle")}else if(token){saveTokenChoice();setStatus("Token will be remembered on this device.","good")}});
 el("token").addEventListener("keydown",event=>{if(event.key==="Enter")connect()});
+el("connectBtn").addEventListener("click",connect);
+window.connect=connect;
+window.addEventListener("error",event=>{setStatus("Dashboard script error: "+(event.message||"unknown JavaScript error"),"bad")});
+async function refreshServerBadge(){const badge=el("serverBadge");try{const response=await fetch("/health",{cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);const h=await response.json();const worker=h.paper_worker_running?"PAPER BOT ACTIVE":h.paper_worker==="enabled"?"PAPER WORKER STARTING":"PAPER WORKER OFF";badge.textContent=(h.status==="ok"?"API ONLINE · ":"API CHECK · ")+worker;badge.style.color=h.paper_worker_running?"var(--good)":"var(--gold)";}catch(e){badge.textContent="SERVER NOT REACHABLE";badge.style.color="var(--bad)"}}
 loadSavedToken();
+refreshServerBadge();
+setInterval(refreshServerBadge,30000);
 </script></body></html>

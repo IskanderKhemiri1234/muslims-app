@@ -45,10 +45,10 @@ class ExecutionSettings:
     def from_env(cls) -> ExecutionSettings:
         symbols = frozenset(
             item.strip().upper()
-            for item in os.getenv("BINANCE_ALLOWED_SYMBOLS", "").split(",")
+            for item in os.getenv("BINANCE_ALLOWED_SYMBOLS", "BTC/USDT,ETH/USDT,BNB/USDT,SOL/USDT,XRP/USDT,ADA/USDT").split(",")
             if item.strip()
         )
-        maximum = _decimal(os.getenv("MAX_ORDER_QUOTE_USDT", "10"), "MAX_ORDER_QUOTE_USDT")
+        maximum = _decimal(os.getenv("MAX_ORDER_QUOTE_USDT", "25"), "MAX_ORDER_QUOTE_USDT")
         return cls(
             api_key=os.getenv("BINANCE_API_KEY", "").strip(),
             api_secret=os.getenv("BINANCE_API_SECRET", "").strip(),

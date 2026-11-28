@@ -44,7 +44,7 @@ class Settings:
     )
     timeframe: str = os.getenv("TIMEFRAME", "15m")
     candle_limit: int = _int("CANDLE_LIMIT", 180)
-    poll_seconds: int = _int("POLL_SECONDS", 30)
+    poll_seconds: int = _int("POLL_SECONDS", 60)
     virtual_capital_usdt: float = _float("VIRTUAL_CAPITAL_USDT", 70.0)
     risk_per_trade_usdt: float = _float("RISK_PER_TRADE_USDT", 0.35)
     max_daily_loss_usdt: float = _float("MAX_DAILY_LOSS_USDT", 1.40)
@@ -58,16 +58,21 @@ class Settings:
     log_level: str = os.getenv("LOG_LEVEL", "INFO").upper()
 
     def validate(self) -> None:
-        # MODE selects the automated strategy engine only. Keep it on Paper:
-        # Binance Testnet and manual Live have separate, fail-closed API gates.
-        # A manual Live flag must never switch the strategy worker into Live mode.
-        if self.mode != "paper":
-            raise ValueError(
-                "This build supports paper mode only for the automated strategy engine; "
-                "MODE must remain 'paper'. Testnet and manual Live are separate execution "
-                "paths with independent "
-                "credentials, explicit server flags, operator arming and emergency stop."
-            )
+        if self.mode not in {"paper", "live"}:
+            raise ValueError("MODE must be either 'paper' or 'live'.")
+        if self.mode == "live":
+            # Live setup mode must still boot before credentials are entered.
+            # The API reports the missing configuration and the worker remains
+            # stopped until every server-side gate and both secrets are present.
+            allowed = {
+                item.strip().upper()
+                for item in os.getenv(
+                    "BINANCE_ALLOWED_SYMBOLS",
+                    "BTC/USDT,ETH/USDT,BNB/USDT,SOL/USDT,XRP/USDT,ADA/USDT",
+                ).split(",") if item.strip()
+            }
+            if not set(self.watchlist).issubset(allowed):
+                raise ValueError("WATCHLIST must be a subset of BINANCE_ALLOWED_SYMBOLS in Live mode.")
         if not self.watchlist:
             raise ValueError("WATCHLIST must contain at least one market.")
         if any(not symbol.endswith(f"/{self.quote_asset}") for symbol in self.watchlist):

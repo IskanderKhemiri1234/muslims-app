@@ -20,6 +20,7 @@ from .auth import require_dashboard_token
 from .config import Settings
 from .engine import PaperTradingEngine
 from .live_api import router as live_router
+from .live_ema_service import LiveEmaStrategyService
 from .live_execution import ExecutionDisabled
 from .market_data import BinanceMarketData
 from .paper_ledger import PaperLedger
@@ -36,6 +37,9 @@ worker_thread: threading.Thread | None = None
 testnet_stop = threading.Event()
 testnet_thread: threading.Thread | None = None
 testnet_service = TestnetTradeService()
+live_ema_service = LiveEmaStrategyService()
+live_ema_stop = threading.Event()
+live_ema_thread: threading.Thread | None = None
 
 
 class TradeConfigRequest(BaseModel):
@@ -53,6 +57,15 @@ def testnet_worker_loop() -> None:
         except Exception:
             log.exception("Binance Testnet worker cycle failed; will retry.")
         testnet_stop.wait(max(settings.poll_seconds, 10))
+
+
+def live_ema_worker_loop() -> None:
+    while not live_ema_stop.is_set():
+        try:
+            live_ema_service.cycle()
+        except Exception:
+            log.exception("Binance Spot Live EMA worker cycle failed; it will retry.")
+        live_ema_stop.wait(max(settings.poll_seconds, 5))
 
 
 def _close_client(client: BinanceMarketData | None) -> None:
@@ -91,8 +104,32 @@ def paper_worker_loop() -> None:
 async def lifespan(_app: FastAPI):
     global worker_thread
     global testnet_thread
-    enabled = os.getenv("RUN_PAPER_WORKER", "false").strip().lower() in {"1", "true", "yes"}
-    testnet_enabled = os.getenv("RUN_BINANCE_TESTNET_WORKER", "false").strip().lower() in {"1", "true", "yes"}
+    global live_ema_thread
+    live_ema_requested = os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in {"1", "true", "yes"}
+    live_ema_enabled = (
+        live_ema_requested
+        and settings.mode == "live"
+        and os.getenv("ENABLE_LIVE_TRADING", "false").strip().lower() in {"1", "true", "yes"}
+        and os.getenv("BINANCE_TESTNET", "true").strip().lower() not in {"1", "true", "yes"}
+        and os.getenv("LIVE_AUTO_STRATEGY_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+        and os.getenv("LIVE_MANUAL_ORDERS_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+        and bool(os.getenv("BINANCE_API_KEY", "").strip())
+        and bool(os.getenv("BINANCE_API_SECRET", "").strip())
+    )
+    if live_ema_requested and not live_ema_enabled:
+        log.warning("Live EMA worker requested but configuration is incomplete; worker remains stopped.")
+    enabled = (
+        os.getenv("RUN_PAPER_WORKER", "true" if settings.mode == "paper" else "false").strip().lower()
+        in {"1", "true", "yes"}
+    ) and settings.mode == "paper" and not live_ema_enabled
+    testnet_enabled = (os.getenv("RUN_BINANCE_TESTNET_WORKER", "false").strip().lower() in {"1", "true", "yes"}) and not live_ema_enabled
+    if live_ema_enabled:
+        live_ema_stop.clear()
+        live_ema_thread = threading.Thread(
+            target=live_ema_worker_loop, name="iskander-binance-live-ema-worker", daemon=True
+        )
+        live_ema_thread.start()
+        log.warning("Binance Spot Live EMA worker started; durable emergency stop remains authoritative.")
     if testnet_enabled:
         testnet_stop.clear()
         testnet_thread = threading.Thread(
@@ -110,6 +147,11 @@ async def lifespan(_app: FastAPI):
     try:
         yield
     finally:
+        if live_ema_enabled:
+            live_ema_stop.set()
+            if live_ema_thread is not None:
+                live_ema_thread.join(timeout=25)
+                live_ema_thread = None
         if testnet_enabled:
             testnet_stop.set()
             if testnet_thread is not None:
@@ -123,25 +165,57 @@ async def lifespan(_app: FastAPI):
             log.warning("Continuous paper worker stopped.")
 
 
-app = FastAPI(title="Iskander AI Trade API", version="0.6.2", lifespan=lifespan)
+app = FastAPI(title="Iskander AI Trade API", version="0.6.4", lifespan=lifespan)
 if dashboard_dir.exists():
     app.mount("/assets", StaticFiles(directory=dashboard_dir), name="assets")
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    worker_enabled = os.getenv("RUN_PAPER_WORKER", "false").strip().lower() in {"1", "true", "yes"}
-    testnet_worker_enabled = os.getenv("RUN_BINANCE_TESTNET_WORKER", "false").strip().lower() in {
+def health() -> dict[str, Any]:
+    live_worker_requested = os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in {
         "1", "true", "yes"
     }
+    live_worker_enabled = (
+        live_worker_requested
+        and settings.mode == "live"
+        and os.getenv("ENABLE_LIVE_TRADING", "false").strip().lower() in {"1", "true", "yes"}
+        and os.getenv("BINANCE_TESTNET", "true").strip().lower() not in {"1", "true", "yes"}
+        and os.getenv("LIVE_AUTO_STRATEGY_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+        and os.getenv("LIVE_MANUAL_ORDERS_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+        and bool(os.getenv("BINANCE_API_KEY", "").strip())
+        and bool(os.getenv("BINANCE_API_SECRET", "").strip())
+    )
+    worker_enabled = (
+        os.getenv("RUN_PAPER_WORKER", "true" if settings.mode == "paper" else "false").strip().lower()
+        in {"1", "true", "yes"}
+        and settings.mode == "paper"
+        and not live_worker_enabled
+    )
+    testnet_worker_enabled = (
+        os.getenv("RUN_BINANCE_TESTNET_WORKER", "false").strip().lower() in {"1", "true", "yes"}
+        and not live_worker_enabled
+    )
     return {
         "service": settings.app_name,
         "api_version": app.version,
         "status": "ok",
-        "mode": "paper",
-        "execution": "continuous_paper_worker" if worker_enabled else "manual_cycle_only",
+        "mode": settings.mode,
+        "execution_mode": "binance_spot_live_worker_configured" if live_worker_enabled else (
+            "live_setup_pending" if settings.mode == "live" else "paper_or_manual"
+        ),
+        "live_credentials_configured": bool(
+            os.getenv("BINANCE_API_KEY", "").strip() and os.getenv("BINANCE_API_SECRET", "").strip()
+        ),
+        "live_worker_requested": live_worker_requested,
+        "execution": "continuous_live_ema_worker" if live_worker_enabled else (
+            "continuous_paper_worker" if worker_enabled else "manual_cycle_only"
+        ),
         "paper_worker": "enabled" if worker_enabled else "disabled",
+        "paper_worker_running": bool(worker_thread and worker_thread.is_alive()),
         "testnet_worker": "enabled" if testnet_worker_enabled else "disabled",
+        "testnet_worker_running": bool(testnet_thread and testnet_thread.is_alive()),
+        "live_ema_worker": "enabled" if live_worker_enabled else "disabled",
+        "live_ema_worker_running": bool(live_ema_thread and live_ema_thread.is_alive()),
         "hosting": os.getenv("HOSTING_PROVIDER", "self_hosted"),
     }
 
@@ -151,7 +225,13 @@ def dashboard() -> FileResponse:
     page = dashboard_dir / "index.html"
     if not page.exists():
         raise HTTPException(status_code=404, detail="Dashboard assets are not installed.")
-    return FileResponse(page)
+    return FileResponse(
+        page,
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+        },
+    )
 
 
 def status_payload() -> dict[str, Any]:
@@ -169,7 +249,7 @@ def status_payload() -> dict[str, Any]:
             "JSON engine positions do not match the independent SQLite ledger."
         )
     return {
-        "mode": "paper",
+        "mode": settings.mode,
         "watchlist": list(settings.watchlist),
         "timeframe": settings.timeframe,
         "virtual_capital_usdt": settings.virtual_capital_usdt,
@@ -245,6 +325,23 @@ def run_testnet_cycle() -> dict[str, Any]:
         log.exception("Testnet cycle failed.")
         raise HTTPException(status_code=502, detail="Testnet cycle failed. Check server logs.") from exc
 
+@app.get("/api/v1/live/ema/status", dependencies=[Depends(require_dashboard_token)])
+def live_ema_status() -> dict[str, Any]:
+    return live_ema_service.status()
+
+
+@app.post("/api/v1/live/ema/cycle", dependencies=[Depends(require_dashboard_token)])
+def run_live_ema_cycle() -> dict[str, Any]:
+    try:
+        return live_ema_service.cycle()
+    except (ExecutionDisabled, ccxt.BaseError, RuntimeError, ValueError) as exc:
+        log.exception("Live EMA cycle failed.")
+        raise HTTPException(
+            status_code=409,
+            detail="Live EMA cycle was blocked or failed. Check server logs and reconcile orders before retrying.",
+        ) from exc
+
+
 @app.get("/api/v1/accounting", dependencies=[Depends(require_dashboard_token)])
 def accounting_report() -> dict[str, Any]:
     return status_payload()["accounting"]
@@ -258,6 +355,8 @@ def status() -> dict[str, Any]:
 @app.post("/api/v1/paper/cycle", dependencies=[Depends(require_dashboard_token)])
 def run_paper_cycle() -> dict[str, Any]:
     """Run one user-requested paper cycle; never submits exchange orders."""
+    if settings.mode != "paper":
+        raise HTTPException(status_code=409, detail="Paper cycles are disabled while MODE=live.")
     if not cycle_lock.acquire(blocking=False):
         raise HTTPException(status_code=409, detail="A paper cycle is already running.")
     client: BinanceMarketData | None = None

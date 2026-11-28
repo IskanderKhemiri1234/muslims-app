@@ -1,8 +1,8 @@
 # Iskander AI Trade
 
-A standalone multi-symbol Binance Spot research and paper-trading application. It is separate from the Muslims-app Flutter project.
+A standalone multi-symbol Binance Spot trading application. It is separate from the Muslims-app Flutter project.
 
-> **Safety boundary:** paper mode only. No exchange account keys are read, no authenticated exchange endpoint is used, and no real order can be submitted. The ML module is research-only and does not authorize trades. This is not a production-validated or profitable trading system.
+> **Live safety:** the automatic EMA Live worker is opt-in and fail-closed. It requires server-side Binance Spot credentials, explicit Live flags, the durable emergency stop to be released, and the authenticated Live arm action. No credentials belong in GitHub, the APK, or chat. The code is not evidence of profitability and must not be considered production-validated until exchange connectivity, reconciliation, CI, and server health checks pass.
 
 ## Current implementation
 
@@ -15,6 +15,7 @@ A standalone multi-symbol Binance Spot research and paper-trading application. I
 - Offline Random Forest research with chronological TimeSeriesSplit validation and a majority-class baseline.
 - Android WebView client and GitHub Actions workflow that builds an installable debug APK.
 - Pytest and Ruff CI.
+- Guarded Binance Spot Live EMA20/EMA50 worker: six USDT markets, closed 15m candles, durable signal de-duplication, a cross-process cycle lease, and reuse of the Live order/fill/fee ledger and reconciliation path.
 
 The ML report is a diagnostic metric only. It is not a reliable prediction, does not model trading costs, and is not connected to the order engine.
 
@@ -47,6 +48,12 @@ ruff check src tests
 ## Android APK
 
 The Android client asks for the deployed HTTPS dashboard URL, then opens the dashboard in a WebView. It does not contain exchange credentials. The workflow `.github/workflows/android-apk.yml` builds a debug APK and uploads it as the `iskander-ai-trade-debug-apk` Actions artifact. This is a debug-signed installable build, not a Play Store release or a separately managed production signing key.
+
+## Binance Spot Live deployment configuration
+
+MODE=live can boot in a credential-pending setup state so the dashboard remains available before API keys are entered. The Live worker remains stopped unless RUN_BINANCE_LIVE_EMA_WORKER=true, LIVE_AUTO_STRATEGY_ENABLED=true, ENABLE_LIVE_TRADING=true, BINANCE_TESTNET=false, LIVE_MANUAL_ORDERS_ENABLED=true, and both server-side API credentials are present. The `.env.example` template contains the Live flags but deliberately leaves the credentials empty. After adding keys to the hosting provider's secret environment settings and restarting, perform a read-only `/api/v1/live/preflight`, verify the account and risk limits, then arm through the authenticated dashboard. The durable emergency stop defaults to stopped and the automatic strategy does not submit orders while disarmed.
+
+Set BINANCE_ALLOWED_SYMBOLS=BTC/USDT,ETH/USDT,BNB/USDT,SOL/USDT,XRP/USDT,ADA/USDT, MAX_ORDER_QUOTE_USDT=25 (execution ceiling; entry notional remains capped at 20 USDT), MAX_POSITION_QUOTE_USDT=20, MAX_DAILY_LOSS_QUOTE=1.40, and MAX_OPEN_LIVE_ORDERS=3. Keep API-key withdrawals disabled and use IP restrictions where available. The worker cannot protect positions while the host is offline; use an always-on host with durable disk. The current SillyDev/Enzonic hosting state has not been verified by this repository change.
 
 ## Render free deployment
 
