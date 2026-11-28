@@ -21,6 +21,7 @@ from .config import Settings
 from .engine import PaperTradingEngine
 from .live_api import router as live_router
 from .live_execution import ExecutionDisabled
+from .live_ema_service import LiveEmaStrategyService
 from .market_data import BinanceMarketData
 from .paper_ledger import PaperLedger
 from .state import load_state
@@ -36,6 +37,9 @@ worker_thread: threading.Thread | None = None
 testnet_stop = threading.Event()
 testnet_thread: threading.Thread | None = None
 testnet_service = TestnetTradeService()
+live_ema_service = LiveEmaStrategyService()
+live_ema_stop = threading.Event()
+live_ema_thread: threading.Thread | None = None
 
 
 class TradeConfigRequest(BaseModel):
@@ -53,6 +57,15 @@ def testnet_worker_loop() -> None:
         except Exception:
             log.exception("Binance Testnet worker cycle failed; will retry.")
         testnet_stop.wait(max(settings.poll_seconds, 10))
+
+
+def live_ema_worker_loop() -> None:
+    while not live_ema_stop.is_set():
+        try:
+            live_ema_service.cycle()
+        except Exception:
+            log.exception("Binance Spot Live EMA worker cycle failed; it will retry.")
+        live_ema_stop.wait(max(settings.poll_seconds, 5))
 
 
 def _close_client(client: BinanceMarketData | None) -> None:
@@ -91,8 +104,17 @@ def paper_worker_loop() -> None:
 async def lifespan(_app: FastAPI):
     global worker_thread
     global testnet_thread
+    global live_ema_thread
+    live_ema_enabled = os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in {"1", "true", "yes"}
     enabled = os.getenv("RUN_PAPER_WORKER", "false").strip().lower() in {"1", "true", "yes"}
     testnet_enabled = os.getenv("RUN_BINANCE_TESTNET_WORKER", "false").strip().lower() in {"1", "true", "yes"}
+    if live_ema_enabled:
+        live_ema_stop.clear()
+        live_ema_thread = threading.Thread(
+            target=live_ema_worker_loop, name="iskander-binance-live-ema-worker", daemon=True
+        )
+        live_ema_thread.start()
+        log.warning("Binance Spot Live EMA worker started; durable emergency stop remains authoritative.")
     if testnet_enabled:
         testnet_stop.clear()
         testnet_thread = threading.Thread(
@@ -110,6 +132,11 @@ async def lifespan(_app: FastAPI):
     try:
         yield
     finally:
+        if live_ema_enabled:
+            live_ema_stop.set()
+            if live_ema_thread is not None:
+                live_ema_thread.join(timeout=25)
+                live_ema_thread = None
         if testnet_enabled:
             testnet_stop.set()
             if testnet_thread is not None:
@@ -244,6 +271,23 @@ def run_testnet_cycle() -> dict[str, Any]:
     except Exception as exc:
         log.exception("Testnet cycle failed.")
         raise HTTPException(status_code=502, detail="Testnet cycle failed. Check server logs.") from exc
+
+@app.get("/api/v1/live/ema/status", dependencies=[Depends(require_dashboard_token)])
+def live_ema_status() -> dict[str, Any]:
+    return live_ema_service.status()
+
+
+@app.post("/api/v1/live/ema/cycle", dependencies=[Depends(require_dashboard_token)])
+def run_live_ema_cycle() -> dict[str, Any]:
+    try:
+        return live_ema_service.cycle()
+    except (ExecutionDisabled, ccxt.BaseError, RuntimeError, ValueError) as exc:
+        log.exception("Live EMA cycle failed.")
+        raise HTTPException(
+            status_code=409,
+            detail="Live EMA cycle was blocked or failed. Check server logs and reconcile orders before retrying.",
+        ) from exc
+
 
 @app.get("/api/v1/accounting", dependencies=[Depends(require_dashboard_token)])
 def accounting_report() -> dict[str, Any]:
