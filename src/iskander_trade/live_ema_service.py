@@ -198,7 +198,30 @@ class LiveEmaStrategyService:
                             else "ema_crossover" if signal and signal.action == "sell"
                             else None
                         )
-                        if reason and symbol not in pending_symbols:
+                        if reason:
+                            symbol_pending = [row for row in pending if row["symbol"] == symbol]
+                            if any(row["side"] == "sell" for row in symbol_pending):
+                                continue
+                            pending_buys = [row for row in symbol_pending if row["side"] == "buy"]
+                            for pending_buy in pending_buys:
+                                self.orders.cancel(pending_buy["client_order_id"])
+                            if pending_buys:
+                                self.orders.reconcile()
+                                refreshed = self.orders.status()
+                                unresolved = any(
+                                    row["symbol"] == symbol and row["side"] == "buy"
+                                    and row["status"] in {"intent", "open", "partially_filled", "unknown"}
+                                    for row in refreshed["orders"]
+                                )
+                                if unresolved:
+                                    actions.append({"symbol": symbol, "action": "exit_blocked", "reason": "entry_order_unresolved"})
+                                    continue
+                                position = next(
+                                    (row for row in refreshed["positions"] if row["symbol"] == symbol),
+                                    None,
+                                )
+                                if not position:
+                                    continue
                             qty = Decimal(position["amount"])
                             request_id = f"ema-exit-{symbol.replace('/', '')}-{uuid.uuid4().hex[:20]}"
                             self.orders.submit(
