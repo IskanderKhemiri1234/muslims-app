@@ -105,7 +105,19 @@ async def lifespan(_app: FastAPI):
     global worker_thread
     global testnet_thread
     global live_ema_thread
-    live_ema_enabled = os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in {"1", "true", "yes"}
+    live_ema_requested = os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in {"1", "true", "yes"}
+    live_ema_enabled = (
+        live_ema_requested
+        and settings.mode == "live"
+        and os.getenv("ENABLE_LIVE_TRADING", "false").strip().lower() in {"1", "true", "yes"}
+        and os.getenv("BINANCE_TESTNET", "true").strip().lower() not in {"1", "true", "yes"}
+        and os.getenv("LIVE_AUTO_STRATEGY_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+        and os.getenv("LIVE_MANUAL_ORDERS_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+        and bool(os.getenv("BINANCE_API_KEY", "").strip())
+        and bool(os.getenv("BINANCE_API_SECRET", "").strip())
+    )
+    if live_ema_requested and not live_ema_enabled:
+        log.warning("Live EMA worker requested but configuration is incomplete; worker remains stopped.")
     enabled = (
         os.getenv("RUN_PAPER_WORKER", "true" if settings.mode == "paper" else "false").strip().lower()
         in {"1", "true", "yes"}
@@ -153,16 +165,26 @@ async def lifespan(_app: FastAPI):
             log.warning("Continuous paper worker stopped.")
 
 
-app = FastAPI(title="Iskander AI Trade API", version="0.6.3", lifespan=lifespan)
+app = FastAPI(title="Iskander AI Trade API", version="0.6.4", lifespan=lifespan)
 if dashboard_dir.exists():
     app.mount("/assets", StaticFiles(directory=dashboard_dir), name="assets")
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    live_worker_enabled = os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in {
+def health() -> dict[str, Any]:
+    live_worker_requested = os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in {
         "1", "true", "yes"
     }
+    live_worker_enabled = (
+        live_worker_requested
+        and settings.mode == "live"
+        and os.getenv("ENABLE_LIVE_TRADING", "false").strip().lower() in {"1", "true", "yes"}
+        and os.getenv("BINANCE_TESTNET", "true").strip().lower() not in {"1", "true", "yes"}
+        and os.getenv("LIVE_AUTO_STRATEGY_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+        and os.getenv("LIVE_MANUAL_ORDERS_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+        and bool(os.getenv("BINANCE_API_KEY", "").strip())
+        and bool(os.getenv("BINANCE_API_SECRET", "").strip())
+    )
     worker_enabled = (
         os.getenv("RUN_PAPER_WORKER", "true" if settings.mode == "paper" else "false").strip().lower()
         in {"1", "true", "yes"}
@@ -178,7 +200,13 @@ def health() -> dict[str, str]:
         "api_version": app.version,
         "status": "ok",
         "mode": settings.mode,
-        "execution_mode": "binance_spot_live_worker_configured" if live_worker_enabled else "paper_or_manual",
+        "execution_mode": "binance_spot_live_worker_configured" if live_worker_enabled else (
+            "live_setup_pending" if settings.mode == "live" else "paper_or_manual"
+        ),
+        "live_credentials_configured": bool(
+            os.getenv("BINANCE_API_KEY", "").strip() and os.getenv("BINANCE_API_SECRET", "").strip()
+        ),
+        "live_worker_requested": live_worker_requested,
         "execution": "continuous_live_ema_worker" if live_worker_enabled else (
             "continuous_paper_worker" if worker_enabled else "manual_cycle_only"
         ),
