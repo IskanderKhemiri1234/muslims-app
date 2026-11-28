@@ -185,7 +185,7 @@ class LiveEmaStrategyService:
                         continue
                     decision = size_position(
                         price=float(price),
-                        capital_usdt=min(float(self.settings.virtual_capital_usdt), float(free_quote)),
+                        capital_usdt=min(float(self.settings.virtual_capital_usdt), float(free_quote + exposure)),
                         risk_per_trade_usdt=self.settings.risk_per_trade_usdt,
                         stop_loss_pct=self.settings.stop_loss_pct,
                         max_position_notional_usdt=self.settings.max_position_notional_usdt,
