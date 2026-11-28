@@ -2,9 +2,9 @@ name: ISKANDER AI TRADE Live Production Gate
 
 on:
   push:
-    branches: [feature/binance-live-production-v1, feature/manual-live-safety-v2]
+    branches: [feature/binance-live-production-v1, feature/manual-live-safety-v2, feature/binance-live-ema-engine-v1]
   pull_request:
-    branches: [feature/binance-live-production-v1]
+    branches: [feature/binance-live-production-v1, feature/manual-live-safety-v2]
   workflow_dispatch:
 
 permissions:
