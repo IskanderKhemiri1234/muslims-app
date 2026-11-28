@@ -157,18 +157,22 @@ if dashboard_dir.exists():
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    worker_enabled = os.getenv("RUN_PAPER_WORKER", "false").strip().lower() in {"1", "true", "yes"}
-    testnet_worker_enabled = os.getenv("RUN_BINANCE_TESTNET_WORKER", "false").strip().lower() in {
-        "1", "true", "yes"
-    }
     live_worker_enabled = os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in {
         "1", "true", "yes"
     }
+    worker_enabled = (
+        os.getenv("RUN_PAPER_WORKER", "false").strip().lower() in {"1", "true", "yes"}
+        and not live_worker_enabled
+    )
+    testnet_worker_enabled = (
+        os.getenv("RUN_BINANCE_TESTNET_WORKER", "false").strip().lower() in {"1", "true", "yes"}
+        and not live_worker_enabled
+    )
     return {
         "service": settings.app_name,
         "api_version": app.version,
         "status": "ok",
-        "mode": "paper",
+        "mode": settings.mode,
         "execution_mode": "binance_spot_live_worker_configured" if live_worker_enabled else "paper_or_manual",
         "execution": "continuous_live_ema_worker" if live_worker_enabled else (
             "continuous_paper_worker" if worker_enabled else "manual_cycle_only"
@@ -203,7 +207,7 @@ def status_payload() -> dict[str, Any]:
             "JSON engine positions do not match the independent SQLite ledger."
         )
     return {
-        "mode": "paper",
+        "mode": settings.mode,
         "watchlist": list(settings.watchlist),
         "timeframe": settings.timeframe,
         "virtual_capital_usdt": settings.virtual_capital_usdt,
@@ -309,6 +313,8 @@ def status() -> dict[str, Any]:
 @app.post("/api/v1/paper/cycle", dependencies=[Depends(require_dashboard_token)])
 def run_paper_cycle() -> dict[str, Any]:
     """Run one user-requested paper cycle; never submits exchange orders."""
+    if settings.mode != "paper":
+        raise HTTPException(status_code=409, detail="Paper cycles are disabled while MODE=live.")
     if not cycle_lock.acquire(blocking=False):
         raise HTTPException(status_code=409, detail="A paper cycle is already running.")
     client: BinanceMarketData | None = None
