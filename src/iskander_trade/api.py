@@ -106,8 +106,8 @@ async def lifespan(_app: FastAPI):
     global testnet_thread
     global live_ema_thread
     live_ema_enabled = os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in {"1", "true", "yes"}
-    enabled = os.getenv("RUN_PAPER_WORKER", "false").strip().lower() in {"1", "true", "yes"}
-    testnet_enabled = os.getenv("RUN_BINANCE_TESTNET_WORKER", "false").strip().lower() in {"1", "true", "yes"}
+    enabled = (os.getenv("RUN_PAPER_WORKER", "false").strip().lower() in {"1", "true", "yes"}) and not live_ema_enabled
+    testnet_enabled = (os.getenv("RUN_BINANCE_TESTNET_WORKER", "false").strip().lower() in {"1", "true", "yes"}) and not live_ema_enabled
     if live_ema_enabled:
         live_ema_stop.clear()
         live_ema_thread = threading.Thread(
