@@ -84,13 +84,17 @@ class LiveEmaStrategyService:
                 "BTC/USDT,ETH/USDT,BNB/USDT,SOL/USDT,XRP/USDT,ADA/USDT",
             ).split(",") if item.strip()
         }
+        credentials_configured = bool(
+            os.getenv("BINANCE_API_KEY", "").strip()
+            and os.getenv("BINANCE_API_SECRET", "").strip()
+        )
         configured = (
-            _enabled("ENABLE_LIVE_TRADING")
+            self.settings.mode == "live"
+            and _enabled("ENABLE_LIVE_TRADING")
             and not _enabled("BINANCE_TESTNET", "true")
             and _enabled("LIVE_AUTO_STRATEGY_ENABLED")
             and _enabled("LIVE_MANUAL_ORDERS_ENABLED")
-            and bool(os.getenv("BINANCE_API_KEY", "").strip())
-            and bool(os.getenv("BINANCE_API_SECRET", "").strip())
+            and credentials_configured
             and set(self.settings.watchlist).issubset(allowed)
         )
         return {
@@ -98,7 +102,8 @@ class LiveEmaStrategyService:
             "mode": "binance_spot_live" if configured else "disabled",
             "timeframe": self.settings.timeframe,
             "watchlist": list(self.settings.watchlist),
-            "worker_enabled": _enabled("RUN_BINANCE_LIVE_EMA_WORKER"),
+            "worker_enabled": _enabled("RUN_BINANCE_LIVE_EMA_WORKER") and configured,
+            "credentials_configured": credentials_configured,
             "strategy_enabled": configured,
             "orders_armed": ledger.get("manual_armed", False),
             "emergency_stop": ledger.get("emergency_stop", True),
