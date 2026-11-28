@@ -10,6 +10,7 @@ import logging
 import os
 import sqlite3
 import threading
+import time
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -53,6 +54,9 @@ class LiveEmaStrategyService:
             )""")
             db.execute("""CREATE TABLE IF NOT EXISTS strategy_state(
                 key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS cycle_lease(
+                lease_key TEXT PRIMARY KEY, owner_id TEXT NOT NULL, expires_at REAL NOT NULL
             )""")
             db.execute(
                 "INSERT OR IGNORE INTO strategy_state(key,value,updated_at) VALUES('last_cycle','never',?)",
@@ -112,7 +116,24 @@ class LiveEmaStrategyService:
         if not self._cycle_lock.acquire(blocking=False):
             raise RuntimeError("A Live EMA cycle is already running.")
         market_data: BinanceMarketData | None = None
+        owner_id = uuid.uuid4().hex
+        lease_acquired = False
         try:
+            with self._connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+                now = time.time()
+                cursor = db.execute(
+                    """INSERT INTO cycle_lease(lease_key,owner_id,expires_at)
+                       VALUES('live_ema',?,?)
+                       ON CONFLICT(lease_key) DO UPDATE SET
+                       owner_id=excluded.owner_id,expires_at=excluded.expires_at
+                       WHERE cycle_lease.expires_at <= ? OR cycle_lease.owner_id = ?""",
+                    (owner_id, now + max(120, self.settings.poll_seconds * 4), now, owner_id),
+                )
+                lease_acquired = cursor.rowcount == 1
+                db.commit()
+            if not lease_acquired:
+                raise RuntimeError("Another process owns the durable Live EMA cycle lease.")
             if not _enabled("LIVE_AUTO_STRATEGY_ENABLED"):
                 raise LiveOrderError("LIVE_AUTO_STRATEGY_ENABLED is not enabled on the server.")
             if not _enabled("ENABLE_LIVE_TRADING") or _enabled("BINANCE_TESTNET", "true"):
@@ -218,4 +239,10 @@ class LiveEmaStrategyService:
         finally:
             if market_data is not None:
                 market_data.close()
+            if lease_acquired:
+                with self._connect() as db:
+                    db.execute(
+                        "DELETE FROM cycle_lease WHERE lease_key='live_ema' AND owner_id=?",
+                        (owner_id,),
+                    )
             self._cycle_lock.release()
