@@ -23,11 +23,41 @@ table{width:100%;border-collapse:collapse;min-width:480px}td,th{text-align:left;
 @keyframes pulse{50%{opacity:.3;transform:scale(.8)}}.spinner{display:inline-block;width:13px;height:13px;border:2px solid #173d2e;border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes spin{to{transform:rotate(360deg)}}
 .tag{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:5px 9px;color:var(--good)}.foot{padding:18px 2px;color:var(--muted);font-size:12px}
 @media(max-width:560px){.panel{padding:14px}.auth{width:100%}.auth-line button{flex:none}}
+
+/* ISKANDER BLACK & KISWAH GOLD VISUAL SYSTEM */
+:root{color-scheme:dark;--bg:#050505;--panel:#0d0c09;--line:#806226;--gold:#d8b65f;--muted:#b8ad96;--good:#80c99b;--bad:#e47d70}
+html{background:#050505;scroll-behavior:smooth}
+body{position:relative;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#30230c 0%,#11100d 34%,#050505 76%);color:#f6f0e2}
+body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.13;background-image:repeating-linear-gradient(45deg,transparent 0 17px,#b28a3d 17px 18px,transparent 18px 35px),repeating-linear-gradient(-45deg,transparent 0 17px,#b28a3d 17px 18px,transparent 18px 35px);mask-image:radial-gradient(ellipse at center,black,transparent 88%)}
+main{position:relative;z-index:1;max-width:1240px;padding:clamp(14px,3vw,30px)}
+.top{position:relative;padding:18px 0 20px;border-top:1px solid #b18b42;border-bottom:3px double #8a692d}
+.top:after{content:"✧  ◈  ✧  ◈  ✧  ◈  ✧";position:absolute;left:0;right:0;bottom:-11px;text-align:center;color:#c6a04c;font-size:11px;letter-spacing:8px;background:#090806;width:max-content;max-width:100%;margin:auto;padding:0 12px}
+h1{font-family:Georgia,'Times New Roman',serif;letter-spacing:.055em;text-transform:uppercase;color:#e1c274;text-shadow:0 2px 18px #b78c352e}
+h1:before{content:"✧ ";font-size:.7em;color:#b58b39}
+.top .muted{letter-spacing:.045em;color:#c2b798}
+.panel{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(20,18,13,.98),rgba(7,7,6,.98));border:1px solid #765a25;border-radius:9px;padding:18px;margin-top:16px;box-shadow:0 14px 38px #0009,inset 0 0 0 1px #d0a64b12}
+.panel:before{content:"";position:absolute;left:12px;right:12px;top:0;height:3px;background:repeating-linear-gradient(90deg,#9b7735 0 8px,transparent 8px 13px,#d5b35d 13px 15px,transparent 15px 21px);opacity:.8}
+.panel-head{padding-top:3px}
+h2{font-family:Georgia,'Times New Roman',serif;color:#e0c174;letter-spacing:.025em}
+.metric{color:#e4c574;text-shadow:0 0 16px #c49b3a25}
+input,select{background:#080806!important;color:#f6f0e2!important;border:1px solid #6c5427!important;border-radius:7px!important;outline:none}
+input:focus,select:focus{border-color:#e0bd67!important;box-shadow:0 0 0 2px #c49a3b28}
+button{background:linear-gradient(135deg,#f0d58d,#b78b35)!important;color:#171108!important;border:1px solid #f0d58d!important;border-radius:7px!important;font-weight:800;letter-spacing:.02em}
+button.secondary{background:linear-gradient(135deg,#17140d,#090806)!important;color:#e0c174!important;border:1px solid #8a6a30!important}
+button[style*="--bad"]{background:linear-gradient(135deg,#4a1713,#210a08)!important;color:#ffe2d8!important;border-color:#a34d40!important}
+.tag{border-color:#967438;color:#e1c474;background:#171208;letter-spacing:.07em}
+.statusbar{background:#090806;border:1px solid #7b602c;border-radius:7px;color:#e9dfc8}
+.statusbar .dot.good{background:#80c99b}.statusbar .dot.bad{background:#e47d70}
+th{color:#e0c174;border-bottom:1px solid #806226}td{border-bottom:1px solid #40331c;color:#e9e0cf}
+.remember{color:#c4b99e}.remember input{accent-color:#d8b65f}
+.foot{border-top:1px solid #49391e;color:#a99d82}
+#serverBadge{display:inline-block;margin-top:9px}
+@media(max-width:560px){.panel{padding:14px}.top{padding-top:12px}h1{font-size:clamp(22px,7vw,32px)}.panel-head{align-items:flex-start}table{min-width:560px}}
 </style>
 </head>
 <body><main>
 <header class="top">
- <div><h1>Iskander AI Trade</h1><div class="muted">Multi-market research · Spot · Paper, Testnet and Manual Live</div><div class="tag" style="display:inline-block;margin-top:8px">MANUAL LIVE · DISARMED BY DEFAULT</div></div>
+ <div class="brand-block"><h1>Iskander AI Trade</h1><div class="muted">Spot Trading Intelligence · Six USDT Markets</div><div class="tag" id="serverBadge">CHECKING SERVER STATUS…</div><div class="tag" style="display:inline-block;margin-top:8px">MANUAL LIVE · DISARMED BY DEFAULT</div></div>
  <div class="auth">
   <div class="auth-line"><input id="token" type="password" autocomplete="current-password" placeholder="Dashboard access token" aria-label="Dashboard access token"><button id="connectBtn" onclick="connect()">Connect</button></div>
   <label class="remember"><input id="rememberToken" type="checkbox"> Remember token on this device</label>
@@ -203,5 +233,11 @@ async function runTestnetCycle(){try{const s=await request("/api/v1/testnet/cycl
 async function evaluateModel(){if(!token){setStatus("Connect before starting ML evaluation.","bad");return}setBusy("ml",true);el("ml-results").innerHTML="<tr><td colspan='5'>Evaluation is running. You can refresh portfolio and market prices meanwhile.</td></tr>";setStatus("ML evaluation running market by market. This can take a little time on the free host…","busy");try{const result=await request("/api/v1/ml/evaluate");el("ml-results").innerHTML=(result.reports||[]).map(x=>"<tr><td>"+escapeHtml(x.symbol)+"</td><td>"+escapeHtml(x.samples??"—")+"</td><td>"+(x.accuracy===undefined?"—":(x.accuracy*100).toFixed(1)+"%")+"</td><td>"+(x.baseline_accuracy===undefined?"—":(x.baseline_accuracy*100).toFixed(1)+"%")+"</td><td>"+escapeHtml(x.assessment??x.error??"—")+"</td></tr>").join("")||"<tr><td colspan='5'>No reports returned.</td></tr>";setStatus("ML evaluation finished. Review each market against its baseline; this is not a trade signal.","good");}catch(e){el("ml-results").innerHTML="<tr><td colspan='5'>"+escapeHtml(e.message)+"</td></tr>";setStatus("ML evaluation failed: "+e.message,"bad");}finally{setBusy("ml",false)}}
 el("rememberToken").addEventListener("change",()=>{if(!el("rememberToken").checked){try{localStorage.removeItem(TOKEN_KEY)}catch{}setStatus("Saved token removed from this browser.","idle")}else if(token){saveTokenChoice();setStatus("Token will be remembered on this device.","good")}});
 el("token").addEventListener("keydown",event=>{if(event.key==="Enter")connect()});
+el("connectBtn").addEventListener("click",connect);
+window.connect=connect;
+window.addEventListener("error",event=>{setStatus("Dashboard script error: "+(event.message||"unknown JavaScript error"),"bad")});
+async function refreshServerBadge(){const badge=el("serverBadge");try{const response=await fetch("/health",{cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);const h=await response.json();const worker=h.paper_worker_running?"PAPER BOT ACTIVE":h.paper_worker==="enabled"?"PAPER WORKER STARTING":"PAPER WORKER OFF";badge.textContent=(h.status==="ok"?"API ONLINE · ":"API CHECK · ")+worker;badge.style.color=h.paper_worker_running?"var(--good)":"var(--gold)";}catch(e){badge.textContent="SERVER NOT REACHABLE";badge.style.color="var(--bad)"}}
 loadSavedToken();
+refreshServerBadge();
+setInterval(refreshServerBadge,30000);
 </script></body></html>
