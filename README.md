@@ -53,7 +53,7 @@ The Android client asks for the deployed HTTPS dashboard URL, then opens the das
 
 The Live strategy uses the existing authenticated /api/v1/live/arm and /api/v1/live/emergency-stop controls. Its worker runs only when RUN_BINANCE_LIVE_EMA_WORKER=true; the strategy also requires LIVE_AUTO_STRATEGY_ENABLED=true, ENABLE_LIVE_TRADING=true, BINANCE_TESTNET=false, LIVE_MANUAL_ORDERS_ENABLED=true, and server-side API credentials. Keep these flags false until the server has persistent storage and a successful read-only Binance preflight. Arm through the authenticated dashboard only after reviewing the account and risk limits. The emergency stop is durable and defaults to stopped.
 
-Set BINANCE_ALLOWED_SYMBOLS=BTC/USDT,ETH/USDT,BNB/USDT,SOL/USDT,XRP/USDT,ADA/USDT, MAX_ORDER_QUOTE_USDT=20, MAX_POSITION_QUOTE_USDT=20, MAX_DAILY_LOSS_QUOTE=1.40, and MAX_OPEN_LIVE_ORDERS=3. Keep API-key withdrawals disabled and use IP restrictions where available. The worker cannot protect positions while the host is offline; use an always-on host with durable disk. The current SillyDev/Enzonic hosting state has not been verified by this repository change.
+Set BINANCE_ALLOWED_SYMBOLS=BTC/USDT,ETH/USDT,BNB/USDT,SOL/USDT,XRP/USDT,ADA/USDT, MAX_ORDER_QUOTE_USDT=25 (execution ceiling; entry notional remains capped at 20 USDT), MAX_POSITION_QUOTE_USDT=20, MAX_DAILY_LOSS_QUOTE=1.40, and MAX_OPEN_LIVE_ORDERS=3. Keep API-key withdrawals disabled and use IP restrictions where available. The worker cannot protect positions while the host is offline; use an always-on host with durable disk. The current SillyDev/Enzonic hosting state has not been verified by this repository change.
 
 ## Render free deployment
 
