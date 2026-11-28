@@ -191,7 +191,7 @@ class LiveEmaStrategyService:
                     position = positions.get(symbol)
                     if position:
                         entry = Decimal(position["average_entry"])
-                        change = (price / entry - Decimal("1")) * Decimal("100")
+                        change = (price / entry - Decimal(1)) * Decimal(100)
                         reason = (
                             "stop_loss" if change <= -Decimal(str(self.settings.stop_loss_pct))
                             else "take_profit" if change >= Decimal(str(self.settings.take_profit_pct))
