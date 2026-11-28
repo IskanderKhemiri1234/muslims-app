@@ -58,16 +58,34 @@ class Settings:
     log_level: str = os.getenv("LOG_LEVEL", "INFO").upper()
 
     def validate(self) -> None:
-        # MODE selects the automated strategy engine only. Keep it on Paper:
-        # Binance Testnet and manual Live have separate, fail-closed API gates.
-        # A manual Live flag must never switch the strategy worker into Live mode.
-        if self.mode != "paper":
-            raise ValueError(
-                "This build supports paper mode only for the automated strategy engine; "
-                "MODE must remain 'paper'. Testnet and manual Live are separate execution "
-                "paths with independent "
-                "credentials, explicit server flags, operator arming and emergency stop."
+        if self.mode not in {"paper", "live"}:
+            raise ValueError("MODE must be either 'paper' or 'live'.")
+        if self.mode == "live":
+            truthy = {"1", "true", "yes"}
+            live_flags = (
+                os.getenv("ENABLE_LIVE_TRADING", "false").strip().lower() in truthy,
+                os.getenv("BINANCE_TESTNET", "true").strip().lower() not in truthy,
+                os.getenv("LIVE_AUTO_STRATEGY_ENABLED", "false").strip().lower() in truthy,
+                os.getenv("LIVE_MANUAL_ORDERS_ENABLED", "false").strip().lower() in truthy,
+                os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in truthy,
+                bool(os.getenv("BINANCE_API_KEY", "").strip()),
+                bool(os.getenv("BINANCE_API_SECRET", "").strip()),
             )
+            if not all(live_flags):
+                raise ValueError(
+                    "MODE=live requires Binance Spot Live enabled, Testnet disabled, "
+                    "the automatic strategy and Live order gates enabled, the Live worker "
+                    "enabled, and server-side API credentials."
+                )
+            allowed = {
+                item.strip().upper()
+                for item in os.getenv(
+                    "BINANCE_ALLOWED_SYMBOLS",
+                    "BTC/USDT,ETH/USDT,BNB/USDT,SOL/USDT,XRP/USDT,ADA/USDT",
+                ).split(",") if item.strip()
+            }
+            if not set(self.watchlist).issubset(allowed):
+                raise ValueError("WATCHLIST must be a subset of BINANCE_ALLOWED_SYMBOLS in Live mode.")
         if not self.watchlist:
             raise ValueError("WATCHLIST must contain at least one market.")
         if any(not symbol.endswith(f"/{self.quote_asset}") for symbol in self.watchlist):
