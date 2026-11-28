@@ -139,7 +139,7 @@ class LiveEmaStrategyService:
                        ON CONFLICT(lease_key) DO UPDATE SET
                        owner_id=excluded.owner_id,expires_at=excluded.expires_at
                        WHERE cycle_lease.expires_at <= ? OR cycle_lease.owner_id = ?""",
-                    (owner_id, now + max(120, self.settings.poll_seconds * 4), now, owner_id),
+                    (owner_id, now + max(600, self.settings.poll_seconds * 20), now, owner_id),
                 )
                 lease_acquired = cursor.rowcount == 1
                 db.commit()
