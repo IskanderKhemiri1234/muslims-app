@@ -12,7 +12,7 @@ def test_health_is_public_and_paper_only():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["mode"] == "paper"
-    assert response.json()["api_version"] == "0.6.2"
+    assert response.json()["api_version"] == "0.6.3"
     assert response.json()["paper_worker"] in {"enabled", "disabled"}
     assert response.json()["testnet_worker"] in {"enabled", "disabled"}
 
@@ -102,7 +102,7 @@ def test_swagger_openapi_declares_bearer_security_for_protected_routes():
         {"DashboardBearer": []}
     ]
     assert "security" not in schema["paths"]["/health"]["get"]
-    assert schema["info"]["version"] == "0.6.2"
+    assert schema["info"]["version"] == "0.6.3"
     assert "/api/v1/testnet/preflight" in schema["paths"]
     assert "/api/v1/live/orders" in schema["paths"]
     assert schema["paths"]["/api/v1/live/orders"]["post"]["security"] == [
