@@ -168,7 +168,8 @@ def health() -> dict[str, str]:
         "service": settings.app_name,
         "api_version": app.version,
         "status": "ok",
-        "mode": "binance_spot_live_worker_configured" if live_worker_enabled else "paper_or_manual",
+        "mode": "paper",
+        "execution_mode": "binance_spot_live_worker_configured" if live_worker_enabled else "paper_or_manual",
         "execution": "continuous_live_ema_worker" if live_worker_enabled else (
             "continuous_paper_worker" if worker_enabled else "manual_cycle_only"
         ),
