@@ -69,7 +69,7 @@ table{width:100%;border-collapse:collapse;min-width:480px}td,th{text-align:left;
 </section>
 <section class="panel" id="livePanel">
  <div class="panel-head"><h2>Binance Spot · Manual Live</h2><span class="tag" id="liveModeTag">LIVE DISARMED</span></div>
- <p class="muted small">Manual orders only. No strategy worker or automatic trading. Real funds are used only when server-side Live gates are enabled and you explicitly arm the panel. Spot only; no margin, futures, transfers or withdrawals.</p>
+ <p class="muted small">Manual order controls. The automatic EMA strategy has its own status and controls below. Real funds are used only when server-side Live gates are enabled and you explicitly arm the panel. Spot only; no margin, futures, transfers or withdrawals.</p>
  <div class="grid">
   <input id="liveSymbol" value="BTC/USDT" aria-label="Live symbol" placeholder="BTC/USDT">
   <select id="liveSide" aria-label="Order side"><option value="buy">BUY</option><option value="sell">SELL</option></select>
@@ -91,6 +91,26 @@ table{width:100%;border-collapse:collapse;min-width:480px}td,th{text-align:left;
  <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Pair</th><th>Side</th><th>Fill amount</th><th>Price</th><th>Fee</th><th>Fee asset</th><th>Realized P/L (USDT)</th></tr></thead><tbody id="liveFills"><tr><td colspan="7">No Live fills loaded.</td></tr></tbody></table></div>
  <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Asset</th><th>Free</th><th>Used</th><th>Total</th><th>Last sync</th></tr></thead><tbody id="liveBalances"><tr><td colspan="5">Balances not synchronized yet.</td></tr></tbody></table></div>
 </section>
+<section class="panel" id="liveEmaPanel">
+ <div class="panel-head"><h2>Iskander Auto Trader · EMA 20/50</h2><span class="tag" id="liveEmaTag">AUTO STRATEGY DISABLED</span></div>
+ <p class="muted small">Automatic Binance Spot strategy on closed 15-minute candles. Six configured USDT markets. Entry risk budget 0.35 USDT; stop 2%; target 4%; daily loss cap 1.40 USDT; maximum three open positions and 20 USDT entry notional per position. Stop/target monitoring depends on this server staying online.</p>
+ <div class="grid">
+  <div><div class="muted small">Strategy configuration</div><div class="metric" id="liveEmaMode">—</div></div>
+  <div><div class="muted small">Background worker</div><div class="metric" id="liveEmaWorker">—</div></div>
+  <div><div class="muted small">Processed signals</div><div class="metric" id="liveEmaSignals">—</div></div>
+  <div><div class="muted small">Last cycle</div><div class="metric" id="liveEmaLast" style="font-size:14px">—</div></div>
+ </div>
+ <p class="muted small" id="liveEmaState">Connect to inspect automatic strategy readiness.</p>
+ <div class="button-row">
+  <button class="secondary" onclick="refreshLiveEma()">Refresh strategy</button>
+  <button onclick="armLiveEma()">Arm automatic EMA</button>
+  <button class="secondary" onclick="disarmLiveEma()">Disarm automatic EMA</button>
+  <button style="background:var(--bad)" onclick="stopLiveEma()">Emergency stop</button>
+  <button class="secondary" onclick="releaseLiveEmaStop()">Release stop latch</button>
+  <button onclick="runLiveEmaCycle()">Run one EMA cycle</button>
+ </div>
+ <p class="muted small">The worker starts only when the server environment enables RUN_BINANCE_LIVE_EMA_WORKER and all Binance Live flags are valid. Arming is a separate authenticated action. Emergency stop remains active by default.</p>
+</section>
 <section class="panel">
  <div class="panel-head"><h2>Market watch</h2><button class="secondary" id="marketRefreshBtn" onclick="refreshMarkets()">↻ Update prices</button></div>
  <div class="scroll"><table><thead><tr><th>Market</th><th>Last price (USDT)</th></tr></thead><tbody id="markets"><tr><td colspan="2">Connect to load markets.</td></tr></tbody></table></div>
@@ -101,7 +121,7 @@ table{width:100%;border-collapse:collapse;min-width:480px}td,th{text-align:left;
  <div class="scroll"><table><thead><tr><th>Market</th><th>Samples</th><th>Accuracy</th><th>Baseline</th><th>Assessment</th></tr></thead><tbody id="ml-results"><tr><td colspan="5">No evaluation run yet.</td></tr></tbody></table></div>
 </section>
 <section class="panel"><h2>Recent paper trades</h2><div class="scroll"><table><thead><tr><th>Market</th><th>Side</th><th>Price</th><th>Reason</th></tr></thead><tbody id="trades"><tr><td colspan="4">Connect to load trade history.</td></tr></tbody></table></div></section>
-<footer class="foot">Paper and Testnet are separate from Manual Live. Real Spot orders require server-side enablement, explicit arming and a per-order confirmation. On free hosting, the service may sleep during inactivity; local JSON state may be lost after some restarts or redeployments.</footer>
+<footer class="foot">Paper, Testnet, manual Live and automatic EMA Live are separate execution paths. Real Spot orders require server-side enablement, explicit arming and durable reconciliation. On free hosting, the service may sleep during inactivity; local JSON state may be lost after some restarts or redeployments.</footer>
 </main>
 <script>
 const TOKEN_KEY="iskander_ai_trade_dashboard_token_v1";
@@ -117,7 +137,7 @@ function loadSavedToken(){try{const saved=localStorage.getItem(TOKEN_KEY);if(sav
 function renderPortfolio(s){el("capital").textContent=Number(s.virtual_capital_usdt).toFixed(2)+" USDT";el("daily").textContent=Number(s.daily_pnl_usdt).toFixed(4)+" USDT";el("total").textContent=Number(s.total_realized_pnl_usdt).toFixed(4)+" USDT";el("positions").textContent=Object.keys(s.positions||{}).length;el("state-note").textContent="State storage: "+(s.state_persistence||"status available")+". Back up before redeploying.";
 el("trades").innerHTML=(s.trade_history||[]).slice().reverse().map(x=>"<tr><td>"+escapeHtml(x.symbol)+"</td><td>"+escapeHtml(x.side)+"</td><td>"+Number(x.price).toFixed(5)+"</td><td>"+escapeHtml(x.reason||"—")+"</td></tr>").join("")||"<tr><td colspan='4'>No trades yet</td></tr>";}
 function renderMarkets(m){el("markets").innerHTML=(m.markets||[]).map(x=>"<tr><td>"+escapeHtml(x.symbol)+"</td><td>"+escapeHtml(x.price??x.error??"—")+"</td></tr>").join("")||"<tr><td colspan='2'>No market data returned.</td></tr>";}
-async function connect(){token=el("token").value.trim();if(!token){setStatus("Enter the dashboard access token first.","bad");return}setBusy("connect",true);setStatus("Checking token and loading dashboard data…","busy");try{const [s,m]=await Promise.all([request("/api/v1/status"),request("/api/v1/markets")]);renderPortfolio(s);renderMarkets(m);await refreshTestnet();await refreshLive();saveTokenChoice();el("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();setStatus("Connected. Portfolio and market data are up to date.","good");}catch(e){setStatus("Connection failed: "+e.message,"bad");}finally{setBusy("connect",false)}}
+async function connect(){token=el("token").value.trim();if(!token){setStatus("Enter the dashboard access token first.","bad");return}setBusy("connect",true);setStatus("Checking token and loading dashboard data…","busy");try{const [s,m]=await Promise.all([request("/api/v1/status"),request("/api/v1/markets")]);renderPortfolio(s);renderMarkets(m);await refreshTestnet();await refreshLive();await refreshLiveEma();saveTokenChoice();el("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();setStatus("Connected. Portfolio and market data are up to date.","good");}catch(e){setStatus("Connection failed: "+e.message,"bad");}finally{setBusy("connect",false)}}
 async function refreshDashboard(){if(!token){setStatus("Connect first to refresh portfolio data.","bad");return}el("refreshBtn").disabled=true;setStatus("Refreshing portfolio…","busy");try{const s=await request("/api/v1/status");renderPortfolio(s);await refreshTestnet();el("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();setStatus("Portfolio refreshed.","good");}catch(e){setStatus("Refresh failed: "+e.message,"bad");}finally{el("refreshBtn").disabled=false}}
 async function refreshMarkets(){if(!token){setStatus("Connect first to update prices.","bad");return}el("marketRefreshBtn").disabled=true;setStatus("Updating market prices…","busy");try{renderMarkets(await request("/api/v1/markets"));el("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();setStatus("Market prices updated.","good");}catch(e){setStatus("Price update failed: "+e.message,"bad");}finally{el("marketRefreshBtn").disabled=false}}
 async function runCycle(){if(!token){setStatus("Connect before running a paper cycle.","bad");return}setBusy("cycle",true);setStatus("Paper cycle running: requesting market candles and checking configured markets…","busy");try{const result=await request("/api/v1/paper/cycle",{method:"POST"});if(result.portfolio)renderPortfolio(result.portfolio);await refreshMarkets();el("lastUpdated").textContent="Completed "+new Date().toLocaleTimeString();setStatus("Paper cycle completed successfully. No live orders were sent.","good");}catch(e){setStatus("Paper cycle failed: "+e.message,"bad");}finally{setBusy("cycle",false)}}
@@ -133,6 +153,22 @@ async function refreshLive(){
  el("liveFills").innerHTML=(s.fills||[]).map(f=>"<tr><td>"+escapeHtml(f.symbol)+"</td><td>"+escapeHtml(f.side)+"</td><td>"+escapeHtml(f.amount)+"</td><td>"+escapeHtml(f.price)+"</td><td>"+escapeHtml(f.fee_cost)+"</td><td>"+escapeHtml(f.fee_currency||"—")+"</td><td>"+escapeHtml(f.realized_pnl_quote)+"</td></tr>").join("")||"<tr><td colspan='7'>No Live fills recorded.</td></tr>";
  el("liveBalances").innerHTML=(s.balances||[]).map(b=>"<tr><td>"+escapeHtml(b.asset)+"</td><td>"+escapeHtml(b.free)+"</td><td>"+escapeHtml(b.used)+"</td><td>"+escapeHtml(b.total)+"</td><td>"+escapeHtml(b.observed_at)+"</td></tr>").join("")||"<tr><td colspan='5'>Balances not synchronized yet.</td></tr>";
 }
+async function refreshLiveEma(){
+ const s=await request("/api/v1/live/ema/status");
+ const tag=el("liveEmaTag");
+ tag.textContent=s.emergency_stop?"AUTO STOPPED":!s.strategy_enabled?"AUTO NOT CONFIGURED":!s.worker_enabled?"AUTO WORKER OFF":s.orders_armed?"AUTO EMA ARMED":"AUTO DISARMED";
+ tag.style.color=s.emergency_stop?"var(--bad)":s.strategy_enabled&&s.worker_enabled&&s.orders_armed?"var(--good)":"var(--gold)";
+ el("liveEmaMode").textContent=s.strategy_enabled?"LIVE · "+s.timeframe:"DISABLED";
+ el("liveEmaWorker").textContent=s.worker_enabled?"RUNNING":"OFF";
+ el("liveEmaSignals").textContent=String(s.processed_signals??0);
+ el("liveEmaLast").textContent=escapeHtml(s.last_cycle||"never");
+ el("liveEmaState").textContent="Markets: "+(s.watchlist||[]).join(", ")+" · Strategy enabled: "+s.strategy_enabled+" · Orders armed: "+s.orders_armed+" · Emergency stop: "+s.emergency_stop+". The background worker flag is configured on the server, not from this browser.";
+}
+async function armLiveEma(){if(!confirm("Arm the automatic EMA strategy for real Binance Spot orders using the server risk limits?"))return;try{await request("/api/v1/live/arm",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Automatic EMA strategy armed. The worker will trade only if its server flag is enabled.","good")}catch(e){setStatus("Automatic EMA arm refused: "+e.message,"bad")}}
+async function disarmLiveEma(){try{await request("/api/v1/live/disarm",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Automatic EMA strategy disarmed.","good")}catch(e){setStatus("Automatic EMA disarm failed: "+e.message,"bad")}}
+async function stopLiveEma(){if(!confirm("Activate the durable Binance Live emergency stop and attempt to cancel outstanding orders?"))return;try{await request("/api/v1/live/emergency-stop",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Binance Live emergency stop is active.","good")}catch(e){setStatus("Emergency stop failed: "+e.message,"bad")}}
+async function releaseLiveEmaStop(){if(!confirm("Release the durable Live emergency stop? Strategy remains disarmed until separately armed."))return;try{await request("/api/v1/live/emergency-stop/release",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("Live stop released. Automatic EMA remains disarmed.","good")}catch(e){setStatus("Stop release failed: "+e.message,"bad")}}
+async function runLiveEmaCycle(){if(!confirm("Run one automatic EMA cycle? If armed and configured, this can submit real Binance Spot orders."))return;try{const result=await request("/api/v1/live/ema/cycle",{method:"POST"});await refreshLive();await refreshLiveEma();setStatus("EMA cycle: "+(result.status||"completed")+". Inspect order journal and fills.","good")}catch(e){setStatus("EMA cycle blocked or failed: "+e.message,"bad")}}
 async function armLive(){try{await request("/api/v1/live/arm",{method:"POST"});await refreshLive();setStatus("Manual Live armed. No order has been sent yet.","good")}catch(e){setStatus("Live arm refused: "+e.message,"bad")}}
 async function disarmLive(){try{await request("/api/v1/live/disarm",{method:"POST"});await refreshLive();setStatus("Manual Live disarmed.","good")}catch(e){setStatus("Disarm failed: "+e.message,"bad")}}
 async function stopLive(){if(!confirm("EMERGENCY STOP: disarm manual Live and block new real-money orders?"))return;try{await request("/api/v1/live/emergency-stop",{method:"POST"});await refreshLive();setStatus("Live emergency stop is active.","good")}catch(e){setStatus("Emergency stop failed: "+e.message,"bad")}}
