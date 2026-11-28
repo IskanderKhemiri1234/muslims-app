@@ -174,8 +174,8 @@ class LiveManualOrderService:
             raise LiveOrderError("Live order submission is disabled by server configuration.")
         if not self._armed() or self.control.stopped():
             raise LiveOrderError("Manual Live trading is not armed or emergency stop is active.")
-        max_daily_loss = Decimal(os.getenv("MAX_DAILY_LOSS_QUOTE", "5"))
-        max_position_quote = Decimal(os.getenv("MAX_POSITION_QUOTE_USDT", "25"))
+        max_daily_loss = Decimal(os.getenv("MAX_DAILY_LOSS_QUOTE", "1.40"))
+        max_position_quote = Decimal(os.getenv("MAX_POSITION_QUOTE_USDT", "20"))
         max_open_orders = int(os.getenv("MAX_OPEN_LIVE_ORDERS", "3"))
         if max_daily_loss <= 0 or max_position_quote <= 0 or max_open_orders < 1:
             raise LiveOrderError("Risk limits are invalid; order rejected.")
