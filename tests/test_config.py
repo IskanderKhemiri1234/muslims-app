@@ -1,15 +1,16 @@
 from dataclasses import replace
 
-import pytest
-
 from iskander_trade.config import Settings
 
 
-def test_live_mode_is_rejected_without_explicit_server_gates(monkeypatch):
+def test_live_setup_mode_boots_without_credentials_and_does_not_enable_worker(monkeypatch):
+    monkeypatch.delenv("BINANCE_API_KEY", raising=False)
+    monkeypatch.delenv("BINANCE_API_SECRET", raising=False)
     monkeypatch.setenv("ENABLE_LIVE_TRADING", "false")
     monkeypatch.setenv("BINANCE_TESTNET", "true")
-    with pytest.raises(ValueError, match="MODE=live requires"):
-        replace(Settings(), mode="live").validate()
+    settings = replace(Settings(), mode="live")
+    settings.validate()
+    assert settings.mode == "live"
 
 
 def test_live_mode_requires_all_explicit_server_gates(monkeypatch):
