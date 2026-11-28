@@ -161,14 +161,20 @@ def health() -> dict[str, str]:
     testnet_worker_enabled = os.getenv("RUN_BINANCE_TESTNET_WORKER", "false").strip().lower() in {
         "1", "true", "yes"
     }
+    live_worker_enabled = os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in {
+        "1", "true", "yes"
+    }
     return {
         "service": settings.app_name,
         "api_version": app.version,
         "status": "ok",
-        "mode": "paper",
-        "execution": "continuous_paper_worker" if worker_enabled else "manual_cycle_only",
+        "mode": "binance_spot_live_worker_configured" if live_worker_enabled else "paper_or_manual",
+        "execution": "continuous_live_ema_worker" if live_worker_enabled else (
+            "continuous_paper_worker" if worker_enabled else "manual_cycle_only"
+        ),
         "paper_worker": "enabled" if worker_enabled else "disabled",
         "testnet_worker": "enabled" if testnet_worker_enabled else "disabled",
+        "live_ema_worker": "enabled" if live_worker_enabled else "disabled",
         "hosting": os.getenv("HOSTING_PROVIDER", "self_hosted"),
     }
 
