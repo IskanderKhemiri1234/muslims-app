@@ -61,22 +61,9 @@ class Settings:
         if self.mode not in {"paper", "live"}:
             raise ValueError("MODE must be either 'paper' or 'live'.")
         if self.mode == "live":
-            truthy = {"1", "true", "yes"}
-            live_flags = (
-                os.getenv("ENABLE_LIVE_TRADING", "false").strip().lower() in truthy,
-                os.getenv("BINANCE_TESTNET", "true").strip().lower() not in truthy,
-                os.getenv("LIVE_AUTO_STRATEGY_ENABLED", "false").strip().lower() in truthy,
-                os.getenv("LIVE_MANUAL_ORDERS_ENABLED", "false").strip().lower() in truthy,
-                os.getenv("RUN_BINANCE_LIVE_EMA_WORKER", "false").strip().lower() in truthy,
-                bool(os.getenv("BINANCE_API_KEY", "").strip()),
-                bool(os.getenv("BINANCE_API_SECRET", "").strip()),
-            )
-            if not all(live_flags):
-                raise ValueError(
-                    "MODE=live requires Binance Spot Live enabled, Testnet disabled, "
-                    "the automatic strategy and Live order gates enabled, the Live worker "
-                    "enabled, and server-side API credentials."
-                )
+            # Live setup mode must still boot before credentials are entered.
+            # The API reports the missing configuration and the worker remains
+            # stopped until every server-side gate and both secrets are present.
             allowed = {
                 item.strip().upper()
                 for item in os.getenv(
